@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluación Docente · Escuela ELIT</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #1a2744; --navy-light: #243257;
+    --gold: #c9a84c; --gold-light: #e2c97e;
+    --cream: #f7f4ee; --cream-dark: #ede9e0;
+    --text: #2c2c2c; --text-muted: #6b6b6b;
+    --white: #ffffff; --success: #3d7a5a;
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--text); min-height: 100vh; display: flex; }
+
+  /* SIDEBAR */
+  aside { width: 290px; height: 100vh; background: var(--navy); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; z-index: 100; }
+  .sidebar-header { padding: 28px 24px 18px; border-bottom: 1px solid rgba(201,168,76,0.25); flex-shrink: 0; }
+  .sidebar-logo { font-family: 'Playfair Display', serif; font-size: 21px; color: var(--gold); letter-spacing: 0.04em; line-height: 1.2; }
+  .sidebar-sub { font-size: 10.5px; color: rgba(247,244,238,0.4); text-transform: uppercase; letter-spacing: 0.12em; margin-top: 5px; }
+  .teacher-nav { padding: 6px 0 12px; flex: 1; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(201,168,76,0.2) transparent; }
+  .teacher-nav::-webkit-scrollbar { width: 4px; }
+  .teacher-nav::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.2); border-radius: 2px; }
+  .nav-module-group { flex-shrink: 0; }
+  .nav-module-toggle { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px 7px; cursor: pointer; user-select: none; }
+  .nav-module-toggle:hover .nav-module-label { color: rgba(201,168,76,0.85); }
+  .nav-module-label { font-size: 10px; color: rgba(201,168,76,0.55); text-transform: uppercase; letter-spacing: 0.14em; transition: color 0.2s; }
+  .nav-module-chevron { font-size: 10px; color: rgba(201,168,76,0.4); transition: transform 0.25s; display: inline-block; }
+  .nav-module-group.open .nav-module-chevron { transform: rotate(180deg); }
+  .nav-module-teachers { overflow: hidden; max-height: 0; transition: max-height 0.35s ease; padding: 0 8px; }
+  .nav-module-group.open .nav-module-teachers { max-height: 800px; }
+  .teacher-btn { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 8px; cursor: pointer; transition: background 0.2s; border: none; background: transparent; text-align: left; width: 100%; }
+  .teacher-btn:hover { background: rgba(255,255,255,0.06); }
+  .teacher-btn.active { background: rgba(201,168,76,0.15); }
+  .teacher-avatar { width: 30px; height: 30px; border-radius: 50%; background: rgba(201,168,76,0.15); border: 1.5px solid rgba(201,168,76,0.35); display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', serif; font-size: 11px; color: var(--gold-light); flex-shrink: 0; }
+  .teacher-btn.active .teacher-avatar { background: rgba(201,168,76,0.25); border-color: var(--gold); }
+  .teacher-info-nav { flex: 1; min-width: 0; }
+  .teacher-name-nav { font-size: 12px; font-weight: 500; color: rgba(247,244,238,0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+  .teacher-btn.active .teacher-name-nav { color: var(--gold-light); }
+  .teacher-score-nav { font-size: 10px; color: rgba(247,244,238,0.38); margin-top: 1px; }
+  .teacher-btn.active .teacher-score-nav { color: rgba(201,168,76,0.65); }
+  .sidebar-footer { padding: 12px 24px; border-top: 1px solid rgba(201,168,76,0.12); font-size: 10.5px; color: rgba(247,244,238,0.28); text-align: center; letter-spacing: 0.05em; flex-shrink: 0; }
+
+  /* MAIN */
+  main { margin-left: 290px; flex: 1; min-height: 100vh; }
+  .report { display: none; animation: fadeIn 0.35s ease; }
+  .report.visible { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+  /* HERO */
+  .report-hero { background: var(--navy); padding: 48px 56px 40px; position: relative; overflow: hidden; }
+  .report-hero::before { content:''; position:absolute; top:-60px; right:-60px; width:300px; height:300px; border-radius:50%; background:radial-gradient(circle, rgba(201,168,76,0.11) 0%, transparent 70%); pointer-events:none; }
+  .report-hero::after { content:''; position:absolute; bottom:0; left:0; right:0; height:1px; background:linear-gradient(90deg, transparent, rgba(201,168,76,0.4), transparent); }
+  .hero-eyebrow { font-size: 10.5px; color: rgba(201,168,76,0.7); text-transform: uppercase; letter-spacing: 0.18em; margin-bottom: 16px; }
+  .hero-name { font-family: 'Playfair Display', serif; font-size: 40px; color: var(--white); line-height: 1.1; margin-bottom: 8px; }
+  .hero-module { font-size: 13px; color: rgba(247,244,238,0.45); font-weight: 300; letter-spacing: 0.02em; }
+  .hero-score-block { position: absolute; right: 56px; top: 50%; transform: translateY(-50%); text-align: center; }
+  .score-ring { width: 96px; height: 96px; position: relative; margin: 0 auto 8px; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring-bg { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 5; }
+  .score-ring-fill { fill: none; stroke: var(--gold); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 283; stroke-dashoffset: 283; transition: stroke-dashoffset 1.1s cubic-bezier(0.4,0,0.2,1) 0.25s; }
+  .score-value-inside { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-family: 'Playfair Display', serif; font-size: 21px; color: var(--white); font-weight: 600; }
+  .score-label-below { font-size: 10px; color: rgba(247,244,238,0.45); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* MODULE TABS */
+  .module-tabs { display: flex; gap: 10px; padding: 28px 56px 0; flex-wrap: wrap; }
+  .module-tab { padding: 8px 20px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; border: 1.5px solid var(--cream-dark); background: var(--white); color: var(--text-muted); transition: all 0.2s; }
+  .module-tab:hover { border-color: var(--gold); color: var(--navy); }
+  .module-tab.active { background: var(--navy); color: var(--gold-light); border-color: var(--navy); }
+
+  /* MODULE PANEL */
+  .module-panel { display: none; }
+  .module-panel.visible { display: block; }
+
+  /* BODY */
+  .report-body { padding: 40px 56px; display: grid; gap: 36px; }
+  .section-title { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.16em; color: var(--gold); margin-bottom: 18px; display: flex; align-items: center; gap: 12px; }
+  .section-title::after { content:''; flex:1; height:1px; background:var(--cream-dark); }
+
+  /* COMPETENCIES */
+  .competencies { display: flex; flex-direction: column; gap: 13px; }
+  .comp-row { display: flex; align-items: center; gap: 14px; }
+  .comp-label { font-size: 13px; color: var(--text); width: 270px; flex-shrink: 0; line-height: 1.4; }
+  .comp-bar-wrap { flex: 1; height: 5px; background: var(--cream-dark); border-radius: 3px; overflow: hidden; }
+  .comp-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--navy-light), var(--gold)); width: 0; transition: width 0.9s cubic-bezier(0.4,0,0.2,1) 0.15s; }
+  .comp-score { font-size: 13.5px; font-weight: 600; color: var(--navy); width: 36px; text-align: right; flex-shrink: 0; }
+
+  /* TWO COL */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .card { background: var(--white); border-radius: 12px; padding: 26px; border: 1px solid var(--cream-dark); }
+  .strength-list, .opp-list { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
+  .strength-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--text); line-height: 1.5; }
+  .strength-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); flex-shrink: 0; margin-top: 5px; }
+  .opp-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); flex-shrink: 0; margin-top: 5px; }
+
+  /* ANALYSIS */
+  .analysis-text { font-size: 14px; line-height: 1.8; color: var(--text); background: var(--white); border-radius: 12px; padding: 26px; border: 1px solid var(--cream-dark); border-left: 3px solid var(--gold); }
+
+  /* COMMENTS */
+  .comments-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .comment-card { background: var(--white); border-radius: 10px; padding: 16px 18px; border: 1px solid var(--cream-dark); font-size: 12.5px; line-height: 1.6; color: var(--text-muted); position: relative; }
+  .comment-card::before { content:'\201C'; font-family:'Playfair Display',serif; font-size:38px; color:var(--cream-dark); position:absolute; top:4px; left:12px; line-height:1; }
+  .comment-text { margin-top: 11px; font-style: italic; }
+
+  /* NO SCORES NOTE */
+  .no-scores-note { font-size: 13px; color: var(--text-muted); font-style: italic; background: var(--white); padding: 18px 22px; border-radius: 10px; border: 1px solid var(--cream-dark); }
+
+  @media (max-width: 900px) {
+    aside { width: 240px; }
+    main { margin-left: 240px; }
+    .report-hero { padding: 36px 28px 32px; }
+    .report-body { padding: 32px 28px; }
+    .module-tabs { padding: 22px 28px 0; }
+    .hero-score-block { position: relative; right: auto; top: auto; transform: none; margin-top: 24px; display: flex; align-items: center; gap: 14px; }
+    .hero-name { font-size: 30px; }
+    .two-col { grid-template-columns: 1fr; }
+    .comp-label { width: 180px; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <div class="sidebar-header">
+    <div class="sidebar-logo">Escuela ELIT</div>
+    <div class="sidebar-sub">Evaluación Docente · 2025</div>
+  </div>
+  <nav class="teacher-nav" id="teacherNav"></nav>
+  <div class="sidebar-footer">Coordinación Académica</div>
+</aside>
+<main id="mainContent"></main>
+
+<script>
+// Each teacher can have multiple module entries
+const teachers = [
+  {
+    id: "maritza",
+    name: "Maritza Bedoya",
+    title: "Ptra.",
+    modules: [
+      {
+        mod: 1, avg: 4.85,
+        competencies: [
+          { label: "Dominio del tema", score: 4.88 },
+          { label: "Puntualidad y cumplimiento", score: 4.90 },
+          { label: "Empatía y cercanía con los estudiantes", score: 4.83 },
+          { label: "Claridad al enseñar", score: 4.88 },
+          { label: "Uso de ayudas audiovisuales y recursos didácticos", score: 4.83 },
+          { label: "Fomento de la participación", score: 4.80 },
+          { label: "Diligencia en la retroalimentación", score: 4.85 },
+        ],
+        analysis: "La docente presenta una valoración sobresaliente en todas las competencias evaluadas. Los resultados evidencian una percepción muy positiva respecto a su dominio temático, claridad al enseñar y cumplimiento de los compromisos académicos. El indicador con menor valoración relativa corresponde al fomento de la participación (4,80), aunque continúa dentro de un rango de excelencia. Esto sugiere una oportunidad de fortalecer estrategias que promuevan una interacción aún más activa durante las sesiones.",
+        strengths: ["Claridad en la enseñanza","Excelente dominio de los contenidos","Acompañamiento cercano al estudiante","Alto impacto en el crecimiento espiritual y personal"],
+        opportunities: ["Continuar fortaleciendo espacios de participación e interacción"],
+        comments: ["Cada maestro aportó a mi crecimiento personal.","Es una maestra en todo el sentido.","Excelentes clases muy claras y me guiaron mucho.","Maestra Fav 💗","Gracias por darnos lo mejor.","Excelente manera de que pudiera hacer conciencia de cada tema."],
+      },
+      {
+        mod: 2, avg: 4.93,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía", score: 4.90 },
+          { label: "Claridad al enseñar", score: 5.00 },
+          { label: "Recursos didácticos", score: 4.80 },
+          { label: "Fomento de la participación", score: 4.90 },
+          { label: "Retroalimentación", score: 4.90 },
+        ],
+        analysis: "La docente presenta un desempeño sobresaliente en todas las dimensiones evaluadas. Los estudiantes resaltan especialmente su dominio temático, claridad en la enseñanza y compromiso con el aprendizaje. Los resultados evidencian una experiencia altamente satisfactoria.",
+        strengths: ["Dominio excelente de los contenidos","Comunicación clara y efectiva","Cercanía y acompañamiento constante","Alto nivel de satisfacción general"],
+        opportunities: ["Continuar fortaleciendo las estrategias participativas para sostener el alto nivel alcanzado"],
+        comments: ["Excelente clase.","Excelente tutora."],
+      },
+      {
+        mod: 4, avg: 5.00,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía", score: 5.00 },
+          { label: "Claridad al enseñar", score: 5.00 },
+          { label: "Recursos didácticos", score: 5.00 },
+          { label: "Fomento de la participación", score: 5.00 },
+          { label: "Retroalimentación", score: 5.00 },
+        ],
+        analysis: "La docente presenta una valoración perfecta en todas las dimensiones evaluadas. Los estudiantes resaltan especialmente la claridad y el carácter didáctico de sus enseñanzas.",
+        strengths: ["Excelente dominio de los contenidos","Alta capacidad pedagógica","Clases claras y estructuradas","Excelente valoración general"],
+        opportunities: [],
+        comments: ["Muy didáctica."],
+        note: "Muestra evaluada: 3 estudiantes."
+      },
+    ]
+  },
+  {
+    id: "william",
+    name: "William Hernández",
+    title: "",
+    modules: [
+      {
+        mod: 1, avg: 4.85,
+        competencies: [
+          { label: "Dominio del tema", score: 4.90 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía con los estudiantes", score: 4.95 },
+          { label: "Claridad al enseñar", score: 4.75 },
+          { label: "Uso de ayudas audiovisuales y recursos didácticos", score: 4.76 },
+          { label: "Fomento de la participación", score: 4.81 },
+          { label: "Diligencia en la retroalimentación", score: 4.76 },
+        ],
+        analysis: "El maestro obtuvo una valoración sobresaliente. Destaca especialmente en puntualidad, empatía y dominio del tema. Los estudiantes perciben que las clases generan reflexión y aplicación práctica de los contenidos espirituales. Los puntajes más bajos, aunque aún muy positivos, corresponden a claridad metodológica, recursos didácticos y retroalimentación, áreas que podrían fortalecerse para incrementar aún más la experiencia de aprendizaje.",
+        strengths: ["Excelente dominio temático","Puntualidad sobresaliente","Capacidad de generar reflexión y aplicación práctica","Cercanía con los estudiantes"],
+        opportunities: ["Incrementar el uso de recursos visuales y didácticos","Fortalecer los mecanismos de retroalimentación"],
+        comments: ["Domina muy bien el tema y nos retó a poner en práctica lo que aprendimos.","Me hizo aprender más de cómo debo acercarme más a Dios en oración.","Es un ser de luz que me transmitió tanta paz y amor por lo que hace y comparte.","Con sus preguntas uno analiza y repasa constantemente; eso es muy bueno."],
+      },
+      {
+        mod: 4, avg: 5.00,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía", score: 5.00 },
+          { label: "Claridad al enseñar", score: 5.00 },
+          { label: "Recursos didácticos", score: 5.00 },
+          { label: "Fomento de la participación", score: 5.00 },
+          { label: "Retroalimentación", score: 5.00 },
+        ],
+        analysis: "El docente obtiene una valoración perfecta en todas las áreas evaluadas. Los estudiantes resaltan especialmente el impacto de su ejemplo y la forma en que transmite su fe.",
+        strengths: ["Excelente desempeño integral","Alta conexión con los estudiantes","Influencia positiva en el crecimiento espiritual","Excelente percepción general"],
+        opportunities: [],
+        comments: ["Willy contagia su Fe."],
+        note: "Muestra evaluada: 3 estudiantes."
+      },
+    ]
+  },
+  {
+    id: "elvira",
+    name: "Elvira Achury",
+    title: "",
+    modules: [
+      {
+        mod: 1, avg: 4.71,
+        competencies: [
+          { label: "Dominio del tema", score: 4.80 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía con los estudiantes", score: 4.73 },
+          { label: "Claridad al enseñar", score: 4.62 },
+          { label: "Uso de ayudas audiovisuales y recursos didácticos", score: 4.46 },
+          { label: "Fomento de la participación", score: 4.65 },
+          { label: "Diligencia en la retroalimentación", score: 4.69 },
+        ],
+        analysis: "La docente es reconocida por su conocimiento y experiencia, obteniendo una valoración perfecta en puntualidad. Sin embargo, varios estudiantes coinciden en la necesidad de incorporar metodologías más dinámicas y recursos audiovisuales que faciliten la comprensión y mantengan la atención. La principal oportunidad de mejora se concentra en el uso de recursos didácticos.",
+        strengths: ["Dominio del contenido","Testimonio de vida valorado por los estudiantes","Formación espiritual sólida","Excelente cumplimiento y puntualidad"],
+        opportunities: ["Incorporar videos, dinámicas y recursos visuales","Reducir la cantidad de texto en presentaciones","Incrementar la participación estudiantil"],
+        comments: ["Dominio del tema, pero creo que a veces era muy centrado en las diapositivas llenas de texto.","Podría aportar a dinamizar la transmisión de su mensaje utilizando videos, esquemas u otras herramientas.","Su forma de enseñar nos ayudó a crecer en nuestra oración diaria.","Gran profe, amé su clase.","Una persona de admirarse por los cambios que Dios ha hecho en ella."],
+      },
+    ]
+  },
+  {
+    id: "manuel",
+    name: "Manuel Quijano",
+    title: "",
+    modules: [
+      {
+        mod: 1, avg: 4.63,
+        competencies: [
+          { label: "Dominio del tema", score: 4.78 },
+          { label: "Puntualidad y cumplimiento", score: 4.83 },
+          { label: "Empatía y cercanía con los estudiantes", score: 4.59 },
+          { label: "Claridad al enseñar", score: 4.61 },
+          { label: "Uso de ayudas audiovisuales y recursos didácticos", score: 4.47 },
+          { label: "Fomento de la participación", score: 4.59 },
+          { label: "Diligencia en la retroalimentación", score: 4.51 },
+        ],
+        analysis: "Los estudiantes reconocen ampliamente el conocimiento bíblico y la pasión del maestro por los temas impartidos. No obstante, existe una tendencia consistente en los comentarios relacionada con la necesidad de mejorar la metodología, los recursos visuales y la interacción con el grupo.",
+        strengths: ["Profundo conocimiento bíblico","Pasión y convicción al enseñar","Contenidos fundamentados en la Palabra"],
+        opportunities: ["Mejorar los recursos visuales y didácticos","Propiciar mayor interacción con los estudiantes","Ajustar la extensión de algunas actividades"],
+        comments: ["Tiene un conocimiento increíble. Podría haber más interacción con los estudiantes.","Lo que más me gustó es que es basado en la Palabra.","Hay pasión por el tema, pero puede enseñarse de una mejor manera.","Me hizo descubrir el verdadero poder del Espíritu Santo en mi vida.","Excelente, es un tipazo."],
+      },
+    ]
+  },
+  {
+    id: "mauricio",
+    name: "Mauricio Cubides",
+    title: "",
+    modules: [
+      {
+        mod: 1, avg: 4.60,
+        competencies: [],
+        analysis: "Mauricio mantiene una valoración positiva por parte de los estudiantes. Las principales oportunidades de mejora están relacionadas con la claridad de las actividades y los procesos de retroalimentación.",
+        strengths: ["Buen uso de recursos didácticos","Claridad en la enseñanza","Compromiso con los contenidos impartidos"],
+        opportunities: ["Mejorar la claridad de las instrucciones de los trabajos","Revisar la percepción de repetición en algunas actividades","Incrementar la agilidad en el desarrollo de las sesiones","Fortalecer la retroalimentación y seguimiento de las actividades"],
+        comments: ["Los estudiantes reconocen la calidad espiritual de sus enseñanzas.","Valoran el esfuerzo y dedicación en las clases.","Los trabajos eran un poco confusos.","Un poco lento.","Aún no ha calificado."],
+      },
+    ]
+  },
+  {
+    id: "santiago",
+    name: "Santiago Sarmiento",
+    title: "",
+    modules: [
+      {
+        mod: 1, avg: 4.91,
+        competencies: [],
+        analysis: "Santiago es uno de los docentes mejor valorados del módulo. Los estudiantes destacan especialmente su dinamismo, creatividad y capacidad para conectar los contenidos con la vida práctica.",
+        strengths: ["Excelente puntualidad","Muy alto nivel de participación e interacción","Excelente uso de recursos didácticos","Clases dinámicas y prácticas"],
+        opportunities: ["La retroalimentación obtuvo una valoración ligeramente inferior al resto de indicadores, aunque continúa siendo sobresaliente"],
+        comments: ["Muy bueno. Le apasiona lo que enseña.","De mis clases favoritas.","Hizo el aprendizaje más divertido e interesante."],
+      },
+    ]
+  },
+  {
+    id: "andres",
+    name: "Andrés Reyes",
+    title: "",
+    modules: [
+      {
+        mod: 1, avg: 4.85,
+        competencies: [],
+        analysis: "Andrés es percibido como un maestro sólido y auténtico, cuya experiencia personal enriquece significativamente el aprendizaje de los estudiantes.",
+        strengths: ["Excelente dominio del tema","Puntualidad sobresaliente","Enseñanza respaldada por experiencias de vida reales","Genera credibilidad y autoridad en los contenidos"],
+        opportunities: ["Continuar fortaleciendo los recursos didácticos","Fortalecer estrategias de conexión con diferentes estilos de aprendizaje"],
+        comments: ["Da mucha autoridad y credibilidad cuando enseña desde la experiencia.","Excelente enseñanza.","Excelente."],
+      },
+      {
+        mod: 2, avg: 4.93,
+        competencies: [
+          { label: "Dominio del tema", score: 4.93 },
+          { label: "Puntualidad y cumplimiento", score: 4.93 },
+          { label: "Empatía y cercanía", score: 4.93 },
+          { label: "Claridad al enseñar", score: 5.00 },
+          { label: "Recursos didácticos", score: 4.93 },
+          { label: "Fomento de la participación", score: 4.93 },
+          { label: "Retroalimentación", score: 4.86 },
+        ],
+        analysis: "El docente presenta un desempeño sobresaliente y consistente en todas las áreas evaluadas. Los estudiantes resaltan la claridad de sus explicaciones, el dinamismo de las clases y su compromiso con el aprendizaje.",
+        strengths: ["Excelente claridad en la enseñanza","Alto nivel de preparación y organización","Clases dinámicas y participativas","Muy buena percepción general de los estudiantes"],
+        opportunities: ["Continuar fortaleciendo el acompañamiento cercano"],
+        comments: ["Me gusta mucho cómo enseña.","Me gustaron mucho sus clases, es muy dinámico.","Muy enfocados y esforzados para hacer la clase interesante.","Excelente trabajo."],
+      },
+      {
+        mod: 4, avg: 5.00,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía", score: 5.00 },
+          { label: "Claridad al enseñar", score: 5.00 },
+          { label: "Recursos didácticos", score: 5.00 },
+          { label: "Fomento de la participación", score: 5.00 },
+          { label: "Retroalimentación", score: 5.00 },
+        ],
+        analysis: "El docente alcanza la máxima valoración en todos los indicadores evaluados. Los estudiantes destacan especialmente la pasión y convicción con la que desarrolla los contenidos.",
+        strengths: ["Excelente claridad en la enseñanza","Alta motivación e inspiración para los estudiantes","Dominio sobresaliente de los temas","Excelente percepción general"],
+        opportunities: [],
+        comments: ["Se le siente su pasión."],
+        note: "Muestra evaluada: 3 estudiantes."
+      },
+    ]
+  },
+  {
+    id: "camilo",
+    name: "Camilo Bedoya",
+    title: "Ptr.",
+    modules: [
+      {
+        mod: 1, avg: 4.92,
+        competencies: [],
+        analysis: "El Ptr. Camilo Bedoya se posiciona entre los docentes mejor evaluados del módulo. Los estudiantes destacan su claridad, dinamismo y capacidad para mantener el interés durante toda la sesión.",
+        strengths: ["Uno de los puntajes más altos del módulo","Excelente dominio del tema","Gran claridad al enseñar","Clases dinámicas, comprensibles y atractivas"],
+        opportunities: ["Optimizar la presentación y organización de información durante la clase para facilitar aún más la comprensión"],
+        comments: ["El mejor.","De las clases que más me disfruté.","El tiempo se iba volando.","Aprendí mucho."],
+      },
+      {
+        mod: 2, avg: 4.94,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 4.93 },
+          { label: "Empatía y cercanía", score: 4.93 },
+          { label: "Claridad al enseñar", score: 5.00 },
+          { label: "Recursos didácticos", score: 4.86 },
+          { label: "Fomento de la participación", score: 5.00 },
+          { label: "Retroalimentación", score: 4.86 },
+        ],
+        analysis: "El docente alcanza una valoración sobresaliente en todas las dimensiones evaluadas. Los estudiantes destacan la profundidad de los contenidos, la calidad de las reflexiones propuestas y el impacto que generan sus enseñanzas en la vida personal y espiritual.",
+        strengths: ["Dominio excepcional de los contenidos","Excelente claridad expositiva","Capacidad para generar reflexión y transformación","Altísima valoración por parte de los estudiantes"],
+        opportunities: ["Continuar fortaleciendo los procesos de seguimiento y retroalimentación"],
+        comments: ["Su vida es una bendición para la mía.","Uff, sin palabras. Maestro de maestros, el tema muy profundo y reflexivo.","Excelente tutor."],
+      },
+      {
+        mod: 3, avg: 4.97,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía", score: 5.00 },
+          { label: "Claridad al enseñar", score: 5.00 },
+          { label: "Recursos didácticos", score: 5.00 },
+          { label: "Fomento de la participación", score: 5.00 },
+          { label: "Retroalimentación", score: 4.80 },
+        ],
+        analysis: "El docente alcanza una valoración sobresaliente en todas las dimensiones evaluadas. Los estudiantes destacan la profundidad de sus enseñanzas, la calidad de la retroalimentación y su capacidad para generar reflexión y crecimiento personal.",
+        strengths: ["Dominio excepcional de los contenidos","Excelente claridad en la enseñanza","Alta capacidad para generar reflexión y transformación","Acompañamiento significativo a los estudiantes"],
+        opportunities: ["Continuar fortaleciendo los espacios de retroalimentación personalizada"],
+        comments: ["Me gustó mucho la retroalimentación que me hizo; me ayuda a tener un pensamiento más crítico.","Excelente ser humano y Pastor, sabe transmitir.","Son mucha revelación del Espíritu Santo."],
+      },
+    ]
+  },
+  {
+    id: "juancarlos",
+    name: "Juan Carlos Uhía",
+    title: "",
+    modules: [
+      {
+        mod: 2, avg: 4.53,
+        competencies: [
+          { label: "Dominio del tema", score: 4.86 },
+          { label: "Puntualidad y cumplimiento", score: 4.93 },
+          { label: "Empatía y cercanía", score: 4.64 },
+          { label: "Claridad al enseñar", score: 4.29 },
+          { label: "Recursos didácticos", score: 4.29 },
+          { label: "Fomento de la participación", score: 4.57 },
+          { label: "Retroalimentación", score: 4.14 },
+        ],
+        analysis: "El docente obtiene una valoración positiva general, destacándose especialmente en dominio del tema y puntualidad. Los estudiantes reconocen su preparación y compromiso con el proceso formativo. Las principales oportunidades de mejora se relacionan con la claridad de algunas explicaciones, el uso de recursos didácticos y la comunicación de los criterios de evaluación.",
+        strengths: ["Dominio sólido de los contenidos","Excelente cumplimiento de horarios","Compromiso con el proceso de enseñanza","Buena disposición hacia los estudiantes"],
+        opportunities: ["Fortalecer la estructura pedagógica de las sesiones","Comunicar con mayor claridad los criterios de evaluación","Utilizar más recursos de apoyo visual"],
+        comments: ["No veo una línea clara entre las clases y el bosquejo presentado inicialmente.","No entendí muy bien el por qué de su sistema de calificación."],
+      },
+      {
+        mod: 3, avg: 4.86,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía", score: 4.87 },
+          { label: "Claridad al enseñar", score: 4.87 },
+          { label: "Recursos didácticos", score: 4.73 },
+          { label: "Fomento de la participación", score: 4.67 },
+          { label: "Retroalimentación", score: 4.87 },
+        ],
+        analysis: "El docente presenta una valoración sobresaliente en la mayoría de los aspectos evaluados. Los estudiantes resaltan la profundidad de los contenidos y la capacidad de generar reflexión. Las oportunidades de mejora se relacionan con los recursos didácticos y el fortalecimiento de la participación.",
+        strengths: ["Dominio sobresaliente de los contenidos","Capacidad para generar reflexión","Buen acompañamiento académico","Alta valoración general"],
+        opportunities: ["Continuar fortaleciendo las estrategias participativas","Ampliar el uso de recursos pedagógicos complementarios"],
+        comments: ["Maestro de maestros, todo un privilegio.","Es una clase muy interesante, que nos hace reflexionar.","Maneja el tema."],
+      },
+    ]
+  },
+  {
+    id: "jose",
+    name: "José Mosquera",
+    title: "",
+    modules: [
+      {
+        mod: 2, avg: 4.76,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía", score: 4.64 },
+          { label: "Claridad al enseñar", score: 4.71 },
+          { label: "Recursos didácticos", score: 4.79 },
+          { label: "Fomento de la participación", score: 4.43 },
+          { label: "Retroalimentación", score: 4.71 },
+        ],
+        analysis: "El docente recibe una valoración sobresaliente en conocimiento y cumplimiento. Los estudiantes valoran positivamente la calidad de los contenidos y el dinamismo de sus clases. La principal oportunidad de mejora se encuentra en generar más espacios para la participación y el intercambio con los estudiantes.",
+        strengths: ["Excelente dominio de los contenidos","Clases dinámicas y enriquecedoras","Buena capacidad para transmitir principios prácticos","Impacto positivo en la formación de los estudiantes"],
+        opportunities: ["Ampliar los espacios de interacción durante las sesiones","Permitir mayor tiempo para preguntas y participación de los estudiantes"],
+        comments: ["Su vida es una bendición para la mía.","Excelentes enseñanzas.","Me parece que al final corrió mucho con los temas y no hubo tiempo para que los estudiantes participaran.","Hacía preguntas pero no daba espacio para responder porque él mismo respondía, pero en general un excelente contenido.","Muy buen profe, sus clases son bastante dinámicas."],
+      },
+    ]
+  },
+  {
+    id: "freddy",
+    name: "Freddy Cortés",
+    title: "",
+    modules: [
+      {
+        mod: 2, avg: 4.80,
+        competencies: [
+          { label: "Dominio del tema", score: 4.79 },
+          { label: "Puntualidad y cumplimiento", score: 4.79 },
+          { label: "Empatía y cercanía", score: 4.64 },
+          { label: "Claridad al enseñar", score: 4.64 },
+          { label: "Recursos didácticos", score: 5.00 },
+          { label: "Fomento de la participación", score: 4.86 },
+          { label: "Retroalimentación", score: 4.86 },
+        ],
+        analysis: "El docente presenta una valoración sobresaliente en la mayoría de los aspectos evaluados. Destaca especialmente el uso de recursos didácticos y el acompañamiento brindado a los estudiantes.",
+        strengths: ["Excelente utilización de recursos pedagógicos","Buen acompañamiento académico","Alta valoración general de su desempeño","Experiencia de aprendizaje positiva"],
+        opportunities: ["Continuar fortaleciendo las estrategias de interacción"],
+        comments: ["Excelente experiencia de aprendizaje."],
+      },
+    ]
+  },
+  {
+    id: "vladimir",
+    name: "Vladimir Cañas",
+    title: "Ptr.",
+    modules: [
+      {
+        mod: 2, avg: 4.81,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 4.36 },
+          { label: "Empatía y cercanía", score: 4.93 },
+          { label: "Claridad al enseñar", score: 4.86 },
+          { label: "Recursos didácticos", score: 4.79 },
+          { label: "Fomento de la participación", score: 4.86 },
+          { label: "Retroalimentación", score: 4.86 },
+        ],
+        analysis: "El docente obtiene una valoración excelente en la mayoría de los indicadores evaluados. Los estudiantes destacan especialmente su cercanía, interés genuino por las personas y calidad en la retroalimentación. La puntualidad aparece como el aspecto con menor valoración relativa.",
+        strengths: ["Excelente acompañamiento pastoral y académico","Alta empatía con los estudiantes","Dominio sólido de los contenidos","Retroalimentación significativa y personalizada"],
+        opportunities: ["Prestar atención al manejo del tiempo dentro de las sesiones para asegurar el desarrollo completo de todos los contenidos"],
+        comments: ["Me encantó cómo respondía a los estudiantes, cómo se involucró y su forma de retroalimentar los trabajos; era un interés genuino por cada persona.","Excelente tutor."],
+      },
+    ]
+  },
+  {
+    id: "anamaria",
+    name: "Ana María Bedoya",
+    title: "Ptra.",
+    modules: [
+      {
+        mod: 3, avg: 4.97,
+        competencies: [
+          { label: "Dominio del tema", score: 4.93 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía", score: 4.93 },
+          { label: "Claridad al enseñar", score: 4.93 },
+          { label: "Recursos didácticos", score: 5.00 },
+          { label: "Fomento de la participación", score: 5.00 },
+          { label: "Retroalimentación", score: 5.00 },
+        ],
+        analysis: "La docente presenta una valoración sobresaliente en todos los aspectos evaluados. Los estudiantes resaltan especialmente el carácter práctico de las clases, la reflexión generada durante las sesiones y su coherencia de vida.",
+        strengths: ["Excelente capacidad para generar participación","Clases prácticas y aplicables","Coherencia entre enseñanza y testimonio","Alto nivel de satisfacción estudiantil"],
+        opportunities: ["Continuar desarrollando metodologías participativas y experienciales"],
+        comments: ["Una clase muy participativa, muy práctica y de mucha reflexión, gracias Anni.","Buen conocimiento del tema y nos hace reflexionar.","Admiro su pasión, dedicación y coherencia. No es solo una escuela de liderazgo, es un espacio de crecimiento personalizado."],
+      },
+      {
+        mod: 4, avg: 5.00,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía", score: 5.00 },
+          { label: "Claridad al enseñar", score: 5.00 },
+          { label: "Recursos didácticos", score: 5.00 },
+          { label: "Fomento de la participación", score: 5.00 },
+          { label: "Retroalimentación", score: 5.00 },
+        ],
+        analysis: "La docente obtiene la máxima valoración en todos los criterios evaluados. Los estudiantes destacan especialmente su capacidad para transmitir conocimiento de manera clara y comprensible.",
+        strengths: ["Excelente capacidad pedagógica","Comunicación clara y efectiva","Alta valoración por parte de los estudiantes","Impacto positivo en el aprendizaje"],
+        opportunities: [],
+        comments: ["Contagia para transmitir su conocimiento y entender.","Bien."],
+        note: "Muestra evaluada: 3 estudiantes."
+      },
+    ]
+  },
+  {
+    id: "karina",
+    name: "Karina Alférez",
+    title: "",
+    modules: [
+      {
+        mod: 3, avg: 4.89,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 4.93 },
+          { label: "Empatía y cercanía", score: 4.87 },
+          { label: "Claridad al enseñar", score: 4.87 },
+          { label: "Recursos didácticos", score: 4.87 },
+          { label: "Fomento de la participación", score: 4.87 },
+          { label: "Retroalimentación", score: 4.80 },
+        ],
+        analysis: "La docente obtiene una valoración sobresaliente. Los estudiantes destacan el impacto transformador de los contenidos impartidos y la relevancia práctica de las enseñanzas para el crecimiento emocional y personal.",
+        strengths: ["Excelente dominio temático","Impacto significativo en el desarrollo personal","Enseñanzas aplicables a la vida cotidiana","Buen nivel de acompañamiento"],
+        opportunities: ["Continuar fortaleciendo los espacios de aplicación práctica y acompañamiento personal"],
+        comments: ["Gracias ELIT por tener maestros como Karina; de verdad hizo una transformación en mi parte sentimental. Repetiría esta clase otra vez.","Buen manejo del tema."],
+      },
+    ]
+  },
+  {
+    id: "fabian",
+    name: "Fabián Hernández",
+    title: "",
+    modules: [
+      {
+        mod: 3, avg: 4.89,
+        competencies: [
+          { label: "Dominio del tema", score: 4.93 },
+          { label: "Puntualidad y cumplimiento", score: 4.93 },
+          { label: "Empatía y cercanía", score: 4.93 },
+          { label: "Claridad al enseñar", score: 4.93 },
+          { label: "Recursos didácticos", score: 4.93 },
+          { label: "Fomento de la participación", score: 4.93 },
+          { label: "Retroalimentación", score: 4.67 },
+        ],
+        analysis: "El docente presenta una valoración muy positiva y consistente en todas las dimensiones evaluadas. Los estudiantes resaltan especialmente su ejemplo de servicio y la calidad de las enseñanzas impartidas.",
+        strengths: ["Modelo práctico de liderazgo y servicio","Excelente manejo de los contenidos","Buena conexión con los estudiantes","Clases bien valoradas por los participantes"],
+        opportunities: ["Continuar fortaleciendo los procesos de retroalimentación y acompañamiento posterior a las sesiones"],
+        comments: ["Una clase de servicio con un maestro ejemplo de servicio, todo un privilegio. Gracias Fabián.","Buen manejo del tema."],
+      },
+    ]
+  },
+  {
+    id: "pedro",
+    name: "Pedro Leguizamón",
+    title: "Ptr.",
+    modules: [
+      {
+        mod: 3, avg: 4.96,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía", score: 5.00 },
+          { label: "Claridad al enseñar", score: 4.93 },
+          { label: "Recursos didácticos", score: 5.00 },
+          { label: "Fomento de la participación", score: 4.87 },
+          { label: "Retroalimentación", score: 4.93 },
+        ],
+        analysis: "El docente alcanza una valoración sobresaliente. Los estudiantes destacan tanto la calidad de sus enseñanzas como el testimonio de vida que refleja, generando una experiencia de aprendizaje altamente significativa.",
+        strengths: ["Excelente dominio de los contenidos","Alto nivel de participación en las sesiones","Testimonio y liderazgo inspirador","Claridad en la enseñanza y evaluación"],
+        opportunities: ["Continuar promoviendo espacios participativos que potencien aún más la interacción"],
+        comments: ["Qué bendición aprender de un hombre íntegro que es un ejemplo a seguir; una clase de mucha participación. Gracias Pastor Pedro.","Excelente tanto en las explicaciones como en la forma de hacer las preguntas en la evaluación.","Buen manejo del tema.","Excelente."],
+      },
+    ]
+  },
+  {
+    id: "sebastian",
+    name: "Sebastián Gacha",
+    title: "",
+    modules: [
+      {
+        mod: 3, avg: 4.89,
+        competencies: [
+          { label: "Dominio del tema", score: 4.93 },
+          { label: "Puntualidad y cumplimiento", score: 4.93 },
+          { label: "Empatía y cercanía", score: 4.87 },
+          { label: "Claridad al enseñar", score: 4.87 },
+          { label: "Recursos didácticos", score: 4.93 },
+          { label: "Fomento de la participación", score: 4.87 },
+          { label: "Retroalimentación", score: 4.80 },
+        ],
+        analysis: "El docente obtiene una valoración sobresaliente. Los estudiantes destacan especialmente su conocimiento de los temas y su capacidad para explicar conceptos complejos mediante ejemplos prácticos.",
+        strengths: ["Amplio conocimiento de los contenidos","Capacidad para contextualizar los temas","Uso de ejemplos prácticos","Buen acompañamiento académico"],
+        opportunities: ["Continuar utilizando ejemplos prácticos y estrategias que faciliten la comprensión progresiva de contenidos complejos"],
+        comments: ["Para mí fue difícil al comienzo, pero su gran conocimiento me llevó de menos a más. Gracias Sebastián.","Buen manejo del tema.","Tiene la habilidad de llevar con ejemplos prácticos el conocimiento."],
+      },
+    ]
+  },
+  {
+    id: "diana",
+    name: "Diana Anzola",
+    title: "",
+    modules: [
+      {
+        mod: 3, avg: 4.95,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 4.73 },
+          { label: "Empatía y cercanía", score: 4.93 },
+          { label: "Claridad al enseñar", score: 5.00 },
+          { label: "Recursos didácticos", score: 5.00 },
+          { label: "Fomento de la participación", score: 5.00 },
+          { label: "Retroalimentación", score: 5.00 },
+        ],
+        analysis: "La docente alcanza una valoración sobresaliente en prácticamente todos los aspectos evaluados. Los estudiantes destacan su claridad al enseñar, el acompañamiento brindado y la tranquilidad que transmite durante las clases. Los comentarios sobre puntualidad parecen asociados a situaciones externas y no a aspectos pedagógicos.",
+        strengths: ["Excelente claridad expositiva","Alto nivel de acompañamiento a los estudiantes","Excelente manejo de recursos didácticos","Genera confianza y cercanía en el proceso formativo"],
+        opportunities: ["Mantener las prácticas actuales de acompañamiento y enseñanza"],
+        comments: ["Excelente, espontáneo y transmite calma al momento de enseñar.","Excelente apoyo para cada uno de los estudiantes.","Excelente."],
+      },
+      {
+        mod: 4, avg: 4.81,
+        competencies: [
+          { label: "Dominio del tema", score: 4.67 },
+          { label: "Puntualidad y cumplimiento", score: 4.67 },
+          { label: "Empatía y cercanía", score: 5.00 },
+          { label: "Claridad al enseñar", score: 4.67 },
+          { label: "Recursos didácticos", score: 4.67 },
+          { label: "Fomento de la participación", score: 5.00 },
+          { label: "Retroalimentación", score: 5.00 },
+        ],
+        analysis: "La docente obtiene una valoración sobresaliente. Los estudiantes destacan especialmente su compromiso, cercanía y disposición para acompañar el proceso de aprendizaje.",
+        strengths: ["Alto compromiso con los estudiantes","Excelente disposición de acompañamiento","Fomenta la participación","Muy buena percepción general"],
+        opportunities: [],
+        comments: ["Muy comprometida."],
+        note: "Muestra evaluada: 3 estudiantes."
+      },
+    ]
+  },
+  {
+    id: "paulo",
+    name: "Paulo Fillion",
+    title: "",
+    modules: [
+      {
+        mod: 4, avg: 4.81,
+        competencies: [
+          { label: "Dominio del tema", score: 4.67 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía", score: 4.67 },
+          { label: "Claridad al enseñar", score: 4.67 },
+          { label: "Recursos didácticos", score: 4.67 },
+          { label: "Fomento de la participación", score: 5.00 },
+          { label: "Retroalimentación", score: 5.00 },
+        ],
+        analysis: "El docente presenta una valoración sobresaliente en todos los aspectos evaluados. Los estudiantes destacan especialmente su puntualidad, disposición para generar participación y seguimiento oportuno.",
+        strengths: ["Excelente cumplimiento de horarios","Buen acompañamiento a los estudiantes","Genera espacios de participación","Valoración general muy positiva"],
+        opportunities: ["Mantener las estrategias pedagógicas implementadas"],
+        comments: [],
+        note: "Muestra evaluada: 3 estudiantes."
+      },
+    ]
+  },
+  {
+    id: "freddyrivera",
+    name: "Freddy Rivera",
+    title: "",
+    modules: [
+      {
+        mod: 4, avg: 5.00,
+        competencies: [
+          { label: "Dominio del tema", score: 5.00 },
+          { label: "Puntualidad y cumplimiento", score: 5.00 },
+          { label: "Empatía y cercanía", score: 5.00 },
+          { label: "Claridad al enseñar", score: 5.00 },
+          { label: "Recursos didácticos", score: 5.00 },
+          { label: "Fomento de la participación", score: 5.00 },
+          { label: "Retroalimentación", score: 5.00 },
+        ],
+        analysis: "El docente alcanza la máxima valoración en todas las dimensiones evaluadas. Los estudiantes perciben un desempeño excelente tanto en la enseñanza como en el acompañamiento.",
+        strengths: ["Dominio sobresaliente de los contenidos","Excelente conexión con los estudiantes","Alta capacidad pedagógica","Desempeño integral sobresaliente"],
+        opportunities: [],
+        comments: ["Se le siente la pasión."],
+        note: "Muestra evaluada: 3 estudiantes."
+      },
+    ]
+  },
+];
+
+function initials(name) {
+  return name.split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase();
+}
+
+function scoreToOffset(score) {
+  const pct = (score - 4.0) / 1.0;
+  const c = Math.min(Math.max(pct,0),1);
+  return 283 - (283 * c * 0.85 + 283 * 0.12);
+}
+
+function getScoreDisplay(t) {
+  if (t.modules.length === 1) {
+    const avg = t.modules[0].avg;
+    return avg ? avg.toFixed(2) + ' / 5.00' : 'Mód. ' + t.modules[0].mod;
+  }
+  const avgs = t.modules.filter(m => m.avg).map(m => m.avg);
+  if (avgs.length === 0) return t.modules.map(m => 'Mód. ' + m.mod).join(' · ');
+  const overall = (avgs.reduce((a,b)=>a+b,0)/avgs.length).toFixed(2);
+  return overall + ' · ' + t.modules.length + ' módulos';
+}
+
+function buildNav() {
+  const nav = document.getElementById('teacherNav');
+  const byModule = {};
+  teachers.forEach(t => {
+    t.modules.forEach(m => {
+      if (!byModule[m.mod]) byModule[m.mod] = [];
+      if (!byModule[m.mod].find(x => x.id === t.id)) byModule[m.mod].push(t);
+    });
+  });
+  const mods = Object.keys(byModule).map(Number).sort((a,b)=>a-b);
+  mods.forEach((mod, gi) => {
+    const group = document.createElement('div');
+    group.className = 'nav-module-group' + (gi === 0 ? ' open' : '');
+    const toggle = document.createElement('div');
+    toggle.className = 'nav-module-toggle';
+    toggle.innerHTML = `<span class="nav-module-label">Módulo ${mod}</span><span class="nav-module-chevron">▼</span>`;
+    toggle.addEventListener('click', () => group.classList.toggle('open'));
+    const teacherList = document.createElement('div');
+    teacherList.className = 'nav-module-teachers';
+    byModule[mod].forEach(t => {
+      const modEntry = t.modules.find(m => m.mod === mod);
+      const scoreLabel = modEntry && modEntry.avg ? modEntry.avg.toFixed(2) + ' / 5.00' : 'Ver informe';
+      const btn = document.createElement('button');
+      btn.className = 'teacher-btn';
+      btn.dataset.id = t.id;
+      btn.dataset.mod = mod;
+      btn.innerHTML = `<div class="teacher-avatar">${initials(t.name)}</div>
+        <div class="teacher-info-nav">
+          <div class="teacher-name-nav">${t.name}</div>
+          <div class="teacher-score-nav">${scoreLabel}</div>
+        </div>`;
+      btn.addEventListener('click', () => showTeacher(t.id, mod));
+      teacherList.appendChild(btn);
+    });
+    group.appendChild(toggle);
+    group.appendChild(teacherList);
+    nav.appendChild(group);
+  });
+  const first = nav.querySelector('.teacher-btn');
+  if (first) first.classList.add('active');
+}
+
+function buildModulePanel(t, m, idx) {
+  const hasComp = m.competencies && m.competencies.length > 0;
+  const compHTML = hasComp ? `
+    <div>
+      <div class="section-title">Resultados por competencia</div>
+      <div class="competencies">
+        ${m.competencies.map(c => `
+          <div class="comp-row">
+            <div class="comp-label">${c.label}</div>
+            <div class="comp-bar-wrap"><div class="comp-bar-fill" data-score="${c.score}" style="width:0%"></div></div>
+            <div class="comp-score">${c.score.toFixed(2)}</div>
+          </div>`).join('')}
+      </div>
+    </div>` : (m.note ? `<div class="no-scores-note">ℹ️ ${m.note} No se reportan promedios por competencia individuales.</div>` : '');
+
+  const strengths = m.strengths.map(s => `<div class="strength-item"><div class="strength-dot"></div><span>${s}</span></div>`).join('');
+  const opps = m.opportunities.length ? m.opportunities.map(o => `<div class="strength-item"><div class="opp-dot"></div><span>${o}</span></div>`).join('') : '<div class="strength-item" style="color:var(--text-muted);font-style:italic;font-size:13px;">Sin oportunidades de mejora identificadas en este módulo.</div>';
+  const comments = m.comments.filter(c => c && c.trim() && c !== '.').map(c => `<div class="comment-card"><div class="comment-text">${c}</div></div>`).join('');
+
+  return `
+    <div class="module-panel ${idx===0?'visible':''}" data-mod="${m.mod}">
+      <div class="report-body">
+        ${compHTML}
+        <div>
+          <div class="section-title">Análisis de coordinación</div>
+          <div class="analysis-text">${m.analysis}</div>
+        </div>
+        <div class="two-col">
+          <div class="card"><div class="section-title">Fortalezas</div><div class="strength-list">${strengths}</div></div>
+          <div class="card"><div class="section-title">Oportunidades de mejora</div><div class="opp-list">${opps}</div></div>
+        </div>
+        ${comments ? `<div><div class="section-title">Voz de los estudiantes</div><div class="comments-grid">${comments}</div></div>` : ''}
+      </div>
+    </div>`;
+}
+
+function buildReports() {
+  const main = document.getElementById('mainContent');
+  teachers.forEach((t, ti) => {
+    const div = document.createElement('div');
+    div.className = 'report' + (ti === 0 ? ' visible' : '');
+    div.id = 'report-' + t.id;
+
+    // Hero — show avg of first module or overall
+    const firstAvg = t.modules[0].avg;
+    const avgDisplay = firstAvg ? firstAvg.toFixed(2) : '—';
+    const ringOffset = firstAvg ? scoreToOffset(firstAvg) : 283;
+
+    const tabs = t.modules.length > 1 ? `
+      <div class="module-tabs">
+        ${t.modules.map((m,i) => `<div class="module-tab ${i===0?'active':''}" data-mod="${m.mod}" onclick="switchTab('${t.id}', ${m.mod}, this)">Módulo ${m.mod} ${m.avg ? '· '+m.avg.toFixed(2) : ''}</div>`).join('')}
+      </div>` : '';
+
+    const panels = t.modules.map((m,i) => buildModulePanel(t, m, i)).join('');
+
+    div.innerHTML = `
+      <div class="report-hero">
+        <div class="hero-eyebrow">Informe de Evaluación Docente · Escuela ELIT 2025</div>
+        <div class="hero-name">${t.title ? t.title+' ' : ''}${t.name}</div>
+        <div class="hero-module" id="hero-module-${t.id}">Módulo ${t.modules[0].mod}</div>
+        <div class="hero-score-block">
+          <div class="score-ring">
+            <svg viewBox="0 0 100 100" width="96" height="96">
+              <circle class="score-ring-bg" cx="50" cy="50" r="45"/>
+              <circle class="score-ring-fill" id="ring-${t.id}" cx="50" cy="50" r="45"
+                data-offset="${ringOffset}" style="stroke-dashoffset:283"/>
+            </svg>
+            <div class="score-value-inside" id="score-val-${t.id}">${avgDisplay}</div>
+          </div>
+          <div class="score-label-below">Promedio / 5.00</div>
+        </div>
+      </div>
+      ${tabs}
+      <div id="panels-${t.id}">${panels}</div>`;
+    main.appendChild(div);
+  });
+}
+
+function switchTab(teacherId, mod, tabEl) {
+  // Update tab styles
+  tabEl.closest('.module-tabs').querySelectorAll('.module-tab').forEach(t => t.classList.remove('active'));
+  tabEl.classList.add('active');
+  // Show panel
+  const container = document.getElementById('panels-' + teacherId);
+  container.querySelectorAll('.module-panel').forEach(p => p.classList.remove('visible'));
+  const target = container.querySelector('[data-mod="'+mod+'"]');
+  if (target) {
+    target.classList.add('visible');
+    animatePanel(target);
+  }
+  // Update hero
+  const t = teachers.find(x => x.id === teacherId);
+  const m = t.modules.find(x => x.mod === mod);
+  const avgDisplay = m && m.avg ? m.avg.toFixed(2) : '—';
+  document.getElementById('score-val-' + teacherId).textContent = avgDisplay;
+  document.getElementById('hero-module-' + teacherId).textContent = 'Módulo ' + mod;
+  const ring = document.getElementById('ring-' + teacherId);
+  ring.style.strokeDashoffset = '283';
+  setTimeout(() => {
+    ring.style.strokeDashoffset = m && m.avg ? scoreToOffset(m.avg) : 283;
+  }, 50);
+}
+
+function animatePanel(panelEl) {
+  panelEl.querySelectorAll('.comp-bar-fill').forEach((bar, i) => {
+    const score = parseFloat(bar.dataset.score);
+    const pct = ((score - 4.0)/1.0)*60+38;
+    bar.style.width = '0';
+    setTimeout(() => { bar.style.width = Math.min(pct,98)+'%'; }, 80 + i*55);
+  });
+}
+
+function animateReport(reportEl) {
+  const ring = reportEl.querySelector('.score-ring-fill');
+  if (ring) { setTimeout(() => { ring.style.strokeDashoffset = ring.dataset.offset; }, 60); }
+  const firstPanel = reportEl.querySelector('.module-panel.visible');
+  if (firstPanel) animatePanel(firstPanel);
+}
+
+function showTeacher(id, mod) {
+  document.querySelectorAll('.teacher-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.id === id && (!mod || parseInt(b.dataset.mod) === mod));
+  });
+  document.querySelectorAll('.report').forEach(r => r.classList.remove('visible'));
+  const target = document.getElementById('report-' + id);
+  if (target) {
+    target.classList.add('visible');
+    // If a specific mod was requested, switch to that tab
+    if (mod) {
+      const container = document.getElementById('panels-' + id);
+      if (container) {
+        container.querySelectorAll('.module-panel').forEach(p => p.classList.remove('visible'));
+        const panel = container.querySelector('[data-mod="'+mod+'"]');
+        if (panel) panel.classList.add('visible');
+      }
+      // Update module tabs highlight
+      target.querySelectorAll('.module-tab').forEach(tab => {
+        tab.classList.toggle('active', parseInt(tab.dataset.mod) === mod);
+      });
+      // Update hero score + label
+      const t = teachers.find(x => x.id === id);
+      const m = t && t.modules.find(x => x.mod === mod);
+      const avgDisplay = m && m.avg ? m.avg.toFixed(2) : '—';
+      const scoreVal = document.getElementById('score-val-' + id);
+      const heroMod = document.getElementById('hero-module-' + id);
+      const ring = document.getElementById('ring-' + id);
+      if (scoreVal) scoreVal.textContent = avgDisplay;
+      if (heroMod) heroMod.textContent = 'Módulo ' + mod;
+      if (ring) {
+        ring.style.strokeDashoffset = '283';
+        setTimeout(() => { ring.style.strokeDashoffset = m && m.avg ? scoreToOffset(m.avg) : 283; }, 60);
+      }
+      // Animate the panel bars
+      const activePanel = container && container.querySelector('.module-panel.visible');
+      if (activePanel) setTimeout(() => animatePanel(activePanel), 80);
+    } else {
+      const ring = target.querySelector('.score-ring-fill');
+      if (ring) ring.style.strokeDashoffset = '283';
+      setTimeout(() => animateReport(target), 30);
+    }
+  }
+}
+
+buildNav();
+buildReports();
+setTimeout(() => animateReport(document.querySelector('.report.visible')), 200);
+</script>
+</body>
+</html>
